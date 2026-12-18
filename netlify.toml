@@ -1,0 +1,9 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+# Versão da OS com a etapa de custos e valores (mesma página, outro endereço).
+[[redirects]]
+  from = "/com-valores"
+  to = "/index.html"
+  status = 200

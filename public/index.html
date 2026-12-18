@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ordem de Serviço Online com Assinatura</title>
+  <style>
+    :root {
+      --primary: #14532d;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: var(--card);
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+
+    .os-header {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    .logo-base {
+      width: 150px;
+      height: 100px;
+      object-fit: contain;
+      flex: 0 0 auto;
+    }
+    .os-header-text { flex: 1; }
+    h1 { margin: 0 0 6px; font-size: 27px; color: var(--primary); }
+    .pdf-field { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 20px; padding: 5px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; }
+    .pdf-mode .no-print { display: none !important; }
+    .pdf-mode input, .pdf-mode textarea, .pdf-mode select { display: none !important; }
+    .pdf-mode .pdf-field { display: block; }
+    .pdf-mode .foto-card { break-inside: avoid; }
+    .pdf-mode h2 { break-after: avoid; }
+    .pdf-mode .assinatura-box, .pdf-mode .valores-box { break-inside: avoid; }
+    /* No PDF, colunas em fluxo (inline-block) para as quebras de página não cortarem campos. */
+    .pdf-mode .grid { display: block; font-size: 0; }
+    .pdf-mode .grid > div {
+      display: inline-block; vertical-align: top; width: 48%; margin: 0 4% 12px 0; font-size: 13px;
+    }
+    .pdf-mode .grid > div:nth-child(2n) { margin-right: 0; }
+    .pdf-mode .grid > .full { width: 100%; margin-right: 0; }
+
+    h2 {
+      font-size: 16px;
+      margin: 22px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      color: var(--primary);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    textarea { min-height: 85px; resize: vertical; }
+
+    .readonly-box {
+      background: #f9fafb;
+      font-weight: bold;
+    }
+
+    .total-box {
+      background: #ecfdf5;
+      border-color: #86efac;
+      color: var(--primary);
+      font-size: 16px;
+    }
+
+    .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+
+    .versao-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin: 0 0 16px; font-size: 13px; color: var(--muted);
+    }
+    .versao-bar a {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; font-weight: bold; background: #fff;
+    }
+    .versao-bar a.ativa { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .fotos-botoes { display: flex; flex-wrap: wrap; gap: 10px; }
+    .fotos-botoes label.btn-foto {
+      display: inline-flex; align-items: center; gap: 8px; margin: 0;
+      padding: 11px 16px; border-radius: 8px; font-size: 14px; cursor: pointer;
+      background: var(--primary); color: #fff;
+    }
+    .fotos-botoes label.btn-foto.secundario { background: #e5e7eb; color: #111827; }
+    .fotos-botoes input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .foto-card { position: relative; }
+    .foto-remover {
+      position: absolute; top: 4px; right: 4px; padding: 4px 9px; font-size: 13px;
+      background: rgba(17,24,39,.75); color: #fff; border-radius: 999px;
+    }
+
+    .fotos-preview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .foto-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fafafa;
+      text-align: center;
+    }
+
+    .foto-card img {
+      max-width: 100%;
+      max-height: 170px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .foto-legenda {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .assinatura-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafafa;
+    }
+
+    .termo {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #374151;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 0 0 12px;
+    }
+
+    canvas#padAssinatura {
+      width: 100%;
+      height: 180px;
+      border: 1.5px dashed #9ca3af;
+      border-radius: 6px;
+      background: #ffffff;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    .assinatura-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .envio {
+      margin-top: 24px;
+      padding: 14px;
+      border: 1px solid #a7f3d0;
+      background: #f0fdf4;
+      border-radius: 8px;
+    }
+    .envio-titulo { font-weight: bold; color: var(--primary); margin: 0 0 10px; font-size: 14px; }
+    .envio-opcoes { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; }
+    .envio-opcoes label { display: flex; align-items: center; gap: 6px; font-weight: normal; margin: 0; }
+    .envio-opcoes input { width: auto; margin: 0; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    button, .btn-link {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+    button:disabled { opacity: .65; cursor: wait; }
+
+    .btn-pdf { background: var(--primary); color: #fff; }
+    .btn-wpp { background: #128c7e; color: #fff; }
+    .btn-share { background: #25d366; color: #073b1f; }
+    .btn-clear { background: #e5e7eb; color: #111827; }
+    .btn-small { padding: 8px 12px; font-size: 12px; }
+
+    /* Janela com o link gerado */
+    .modal-fundo {
+      position: fixed; inset: 0; background: rgba(17,24,39,.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-fundo.aberto { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; max-width: 460px; width: 100%;
+      padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25);
+    }
+    .modal h3 { margin: 0 0 8px; color: var(--primary); font-size: 18px; }
+    .modal p { margin: 0 0 12px; font-size: 14px; color: #374151; }
+    .modal .link-gerado { font-size: 12px; background: #f9fafb; }
+    .modal .actions { margin-top: 14px; }
+    .modal .actions > * { flex: 1 1 160px; }
+
+    @media (max-width: 480px) {
+      body { padding: 10px; }
+      .container { padding: 16px; }
+      .os-header { gap: 12px; }
+      .logo-base { width: 96px; height: 64px; }
+      h1 { font-size: 21px; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; max-width: 100%; padding: 0; }
+      .os-header { break-inside: avoid; }
+      .logo-base { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .actions, .no-print, .envio, .modal-fundo { display: none !important; }
+      input, textarea, select { border: none; padding: 2px 0; }
+      canvas#padAssinatura { border: none; border-bottom: 1px solid #333; height: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="osContainer">
+    <header class="os-header">
+      <img class="logo-base" src="/logo.webp" alt="Logo da empresa" />
+      <div class="os-header-text">
+        <h1>Ordem de Serviço Tecnologia</h1>
+      </div>
+    </header>
+
+    <nav class="versao-bar no-print" aria-label="Versão da OS">
+      <span>Versão da OS:</span>
+      <a href="/" id="linkSemValores">Sem valores</a>
+      <a href="/com-valores" id="linkComValores">Com custos e valores</a>
+    </nav>
+
+    <h2>1. Dados do Atendimento e Cliente</h2>
+    <div class="grid">
+      <div>
+        <label for="numeroOs">Número da OS</label>
+        <input type="text" id="numeroOs" placeholder="Ex: OS-2026-001" />
+      </div>
+      <div>
+        <label for="dataAtendimento">Data do Atendimento</label>
+        <input type="date" id="dataAtendimento" />
+      </div>
+      <div>
+        <label for="tecnico">Técnico Responsável</label>
+        <input type="text" id="tecnico" placeholder="Nome do técnico" />
+      </div>
+      <div>
+        <label for="statusOs">Status do Atendimento</label>
+        <select id="statusOs">
+          <option value="Concluído">Concluído</option>
+          <option value="Parcial / Aguardando Peça">Parcial / Aguardando Peça</option>
+          <option value="Retorno Agendado">Retorno Agendado</option>
+          <option value="Orçamento / Aguardando Aprovação">Orçamento / Aguardando Aprovação</option>
+        </select>
+      </div>
+      <div>
+        <label for="cliente">Cliente / Razão Social</label>
+        <input type="text" id="cliente" placeholder="Nome do cliente" />
+      </div>
+      <div>
+        <label for="documentoCliente">CPF / CNPJ do Cliente</label>
+        <input type="text" id="documentoCliente" inputmode="numeric" placeholder="000.000.000-00 ou 00.000.000/0000-00" />
+      </div>
+      <div>
+        <label for="whatsappCliente">WhatsApp do Cliente (com DDD)</label>
+        <input type="tel" id="whatsappCliente" placeholder="Ex: (55) 99999-9999" />
+      </div>
+      <div>
+        <label for="emailCliente">E-mail do Cliente</label>
+        <input type="email" id="emailCliente" placeholder="cliente@email.com" />
+      </div>
+      <div>
+        <label for="contatoLocal">Contato no Local</label>
+        <input type="text" id="contatoLocal" placeholder="Quem acompanhou o atendimento" />
+      </div>
+      <div>
+        <label for="whatsappDestino">WhatsApp Empresa / Depto (opcional)</label>
+        <input type="tel" id="whatsappDestino" placeholder="Ex: (55) 98888-8888" />
+      </div>
+      <div class="full">
+        <label for="endereco">Local / Endereço</label>
+        <input type="text" id="endereco" placeholder="Rua, número, bairro, cidade" />
+      </div>
+    </div>
+
+    <h2>2. Detalhes Específicos do Serviço e Equipamento</h2>
+    <div class="grid">
+      <div>
+        <label for="tipoServico">Tipo de Serviço</label>
+        <select id="tipoServico">
+          <option value="Instalação de Equipamento">Instalação de Equipamento</option>
+          <option value="Manutenção Preventiva">Manutenção Preventiva</option>
+          <option value="Manutenção Corretiva">Manutenção Corretiva</option>
+          <option value="Vistoria / Comissionamento">Vistoria / Comissionamento</option>
+        </select>
+      </div>
+      <div>
+        <label for="equipamento">Equipamento / Modelo</label>
+        <input type="text" id="equipamento" placeholder="Ex: Split 18.000 BTUs / Inversor / Bomba" />
+      </div>
+      <div>
+        <label for="numeroSerie">Nº de Série / Patrimônio</label>
+        <input type="text" id="numeroSerie" placeholder="Código de série ou etiqueta" />
+      </div>
+      <div>
+        <label for="garantia">Condição / Garantia</label>
+        <select id="garantia">
+          <option value="Em Garantia">Em Garantia</option>
+          <option value="Fora de Garantia">Fora de Garantia</option>
+          <option value="Contrato de Manutenção">Contrato de Manutenção</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top: 14px;">
+      <div>
+        <label for="problemaRelatado">Problema Relatado / Motivo do Chamado</label>
+        <textarea id="problemaRelatado" placeholder="O que o cliente informou ao abrir o chamado"></textarea>
+      </div>
+      <div>
+        <label for="servicoExecutado">Diagnóstico e Serviço Executado</label>
+        <textarea id="servicoExecutado" placeholder="O que foi encontrado e o que foi feito"></textarea>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <label for="pecasUtilizadas">Peças, Insumos ou Materiais Utilizados</label>
+      <textarea id="pecasUtilizadas" placeholder="Ex: 3m cabo PP 4x2,5mm, suporte reforçado, 2 conectores..."></textarea>
+    </div>
+
+    <h2>3. KM Rodado</h2>
+    <div class="grid">
+      <div>
+        <label for="kmInicial">KM Inicial</label>
+        <input type="number" id="kmInicial" step="0.1" inputmode="decimal" oninput="calcularKm()" />
+      </div>
+      <div>
+        <label for="kmFinal">KM Final</label>
+        <input type="number" id="kmFinal" step="0.1" inputmode="decimal" oninput="calcularKm()" />
+      </div>
+      <div>
+        <label for="kmTotal">KM Total Rodado (ida e volta = trecho × 2)</label>
+        <input type="text" id="kmTotal" class="readonly-box" readonly value="0 km" />
+      </div>
+    </div>
+
+    <h2>4. Horas Técnicas</h2>
+    <div class="grid">
+      <div>
+        <label for="horaInicio">Hora de Início</label>
+        <input type="time" id="horaInicio" onchange="calcularHoras()" />
+      </div>
+      <div>
+        <label for="horaFim">Hora de Término</label>
+        <input type="time" id="horaFim" onchange="calcularHoras()" />
+      </div>
+      <div>
+        <label for="intervaloMin">Pausa / Intervalo (minutos)</label>
+        <input type="number" id="intervaloMin" value="0" min="0" inputmode="numeric" oninput="calcularHoras()" />
+      </div>
+      <div>
+        <label for="totalHoras">Horas Técnicas Trabalhadas</label>
+        <input type="text" id="totalHoras" class="readonly-box" readonly value="0h 00min" />
+      </div>
+    </div>
+
+    <div id="secaoValores">
+    <h2>5. Custos e Valores</h2>
+    <div class="valores-box">
+      <div class="grid">
+        <div>
+          <label for="valorHora">Valor da Hora Técnica (R$)</label>
+          <input type="number" id="valorHora" data-moeda min="0" step="0.01" inputmode="decimal" placeholder="0,00" oninput="calcularValores()" />
+        </div>
+        <div>
+          <label for="valorKm">Valor por KM (R$)</label>
+          <input type="number" id="valorKm" data-moeda min="0" step="0.01" inputmode="decimal" placeholder="0,00" oninput="calcularValores()" />
+        </div>
+        <div>
+          <label for="valorPecas">Peças e Materiais (R$)</label>
+          <input type="number" id="valorPecas" data-moeda min="0" step="0.01" inputmode="decimal" placeholder="0,00" oninput="calcularValores()" />
+        </div>
+        <div>
+          <label for="valorDesconto">Desconto (R$)</label>
+          <input type="number" id="valorDesconto" data-moeda min="0" step="0.01" inputmode="decimal" placeholder="0,00" oninput="calcularValores()" />
+        </div>
+        <div>
+          <label for="subtotalMaoObra">Mão de Obra (horas × valor)</label>
+          <input type="text" id="subtotalMaoObra" class="readonly-box" readonly value="R$ 0,00" />
+        </div>
+        <div>
+          <label for="subtotalKm">Deslocamento (km × valor)</label>
+          <input type="text" id="subtotalKm" class="readonly-box" readonly value="R$ 0,00" />
+        </div>
+        <div>
+          <label for="formaPagamento">Forma de Pagamento</label>
+          <select id="formaPagamento">
+            <option value="PIX">PIX</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+            <option value="Boleto">Boleto</option>
+            <option value="Faturado / A Combinar">Faturado / A Combinar</option>
+            <option value="Sem Custo (Garantia / Contrato)">Sem Custo (Garantia / Contrato)</option>
+          </select>
+        </div>
+        <div>
+          <label for="valorTotal">Valor Total</label>
+          <input type="text" id="valorTotal" class="readonly-box total-box" readonly value="R$ 0,00" />
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <h2>6. Observações Gerais</h2>
+    <div class="grid">
+      <div class="full">
+        <label for="observacoes">Observações para o cliente e demais departamentos</label>
+        <textarea id="observacoes" placeholder="Descreva detalhes adicionais, pendências, faturamento ou estoque..."></textarea>
+      </div>
+    </div>
+
+    <h2>7. Fotos da Instalação do Equipamento</h2>
+    <div class="no-print">
+      <div class="fotos-botoes">
+        <label class="btn-foto" for="fotosInput">🖼️ Escolher da galeria / anexar fotos</label>
+        <input type="file" id="fotosInput" accept="image/*" multiple onchange="adicionarFotos(this)" />
+        <label class="btn-foto secundario" for="fotoCamera">📷 Tirar foto agora</label>
+        <input type="file" id="fotoCamera" accept="image/*" capture="environment" onchange="adicionarFotos(this)" />
+      </div>
+      <p class="hint">Na galeria é possível marcar várias fotos de uma vez. Toque de novo para anexar mais; as novas fotos se somam às já escolhidas. As fotos são reduzidas automaticamente para o PDF ficar leve para o WhatsApp.</p>
+    </div>
+    <div id="fotosPreview" class="fotos-preview"></div>
+
+    <div class="secao-assinatura">
+    <h2>8. Aceite e Assinatura Digital do Cliente</h2>
+    <div class="assinatura-box">
+      <p class="termo">Declaro que acompanhei o atendimento descrito nesta Ordem de Serviço, que os serviços, materiais, deslocamento e horas registrados conferem com o que foi executado e que recebi as orientações de uso e cuidados do equipamento.</p>
+      <div class="grid" style="margin-bottom: 10px;">
+        <div>
+          <label for="nomeAssinante">Nome de Quem Assinou</label>
+          <input type="text" id="nomeAssinante" placeholder="Ex: João Silva" />
+        </div>
+        <div>
+          <label for="documentoAssinante">Documento / Cargo</label>
+          <input type="text" id="documentoAssinante" placeholder="Ex: RG 0000000 - Responsável" />
+        </div>
+      </div>
+      <canvas id="padAssinatura"></canvas>
+      <div class="assinatura-footer">
+        <span id="statusAssinatura" style="font-size: 12px; color: #6b7280;">Assine no quadro acima com o dedo ou mouse</span>
+        <button type="button" class="btn-clear btn-small no-print" onclick="limparAssinatura()">Limpar Assinatura</button>
+      </div>
+    </div>
+    </div>
+
+    <div class="envio no-print">
+      <p class="envio-titulo">Enviar PDF pelo WhatsApp para:</p>
+      <div class="envio-opcoes">
+        <label><input type="radio" name="destinoEnvio" value="cliente" checked /> Cliente</label>
+        <label><input type="radio" name="destinoEnvio" value="empresa" /> Empresa / Depto</label>
+        <label><input type="radio" name="destinoEnvio" value="escolher" /> Escolher contato no WhatsApp</label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-wpp" id="btnEnviarLink" onclick="enviarLinkWhatsapp()">Enviar PDF pelo WhatsApp</button>
+        <button type="button" class="btn-share" id="btnCompartilhar" onclick="compartilharArquivo()">Compartilhar arquivo PDF (celular)</button>
+      </div>
+      <p class="hint"><strong>Enviar PDF pelo WhatsApp</strong> abre a conversa com a mensagem e o link do PDF prontos. <strong>Compartilhar arquivo</strong> envia o próprio PDF como anexo pelo menu do celular.</p>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-pdf" onclick="window.print()">Imprimir / Salvar PDF</button>
+      <button type="button" class="btn-clear" onclick="limparFormulario()">Limpar Campos</button>
+    </div>
+  </div>
+
+  <div class="modal-fundo" id="modalLink" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+    <div class="modal">
+      <h3 id="modalTitulo">PDF pronto para envio</h3>
+      <p id="modalTexto">O PDF foi salvo. Toque em "Abrir WhatsApp" para enviar a mensagem com o link.</p>
+      <input type="text" id="linkGerado" class="link-gerado" readonly />
+      <div class="actions">
+        <a class="btn-link btn-wpp" id="abrirWhatsapp" href="#" target="_blank" rel="noopener" onclick="fecharModal()">Abrir WhatsApp</a>
+        <button type="button" class="btn-clear" onclick="copiarLink()" id="btnCopiar">Copiar link</button>
+      </div>
+      <div class="actions" style="margin-top: 8px;">
+        <button type="button" class="btn-clear btn-small" onclick="fecharModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.3/dist/html2pdf.bundle.min.js"></script>
+  <script>
+    const canvas = document.getElementById('padAssinatura');
+    const ctx = canvas.getContext('2d');
+    let desenhando = false;
+    let assinou = false;
+    // Guarda o último PDF enviado para não salvar de novo se nada mudou.
+    let ultimoEnvio = null;
+
+    const $ = (id) => document.getElementById(id);
+    const moeda = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const numero = (id) => {
+      const el = $(id);
+      const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN;
+      return isNaN(v) ? 0 : v;
+    };
+
+    // Duas versões da mesma OS: "/" (sem valores) e "/com-valores" (com a etapa de custos).
+    const COM_VALORES = /^\/com-valores\/?$/.test(location.pathname);
+    (function aplicarVersao() {
+      if (!COM_VALORES) $('secaoValores').remove();
+      $(COM_VALORES ? 'linkComValores' : 'linkSemValores').classList.add('ativa');
+      document.title = `Ordem de Serviço ${COM_VALORES ? 'com Valores' : 'sem Valores'}`;
+      // Renumera as seções conforme a versão.
+      document.querySelectorAll('#osContainer h2').forEach((h, i) => {
+        h.textContent = `${i + 1}. ${h.textContent.replace(/^\d+\.\s*/, '')}`;
+      });
+    })();
+
+    function ajustarCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const snapshot = assinou ? canvas.toDataURL() : null;
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#111827';
+      if (snapshot) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        img.src = snapshot;
+      }
+    }
+
+    function obterPosicao(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function iniciarTraco(e) {
+      e.preventDefault();
+      desenhando = true;
+      assinou = true;
+      const pos = obterPosicao(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      $('statusAssinatura').textContent = 'Assinatura registrada';
+    }
+
+    function moverTraco(e) {
+      if (!desenhando) return;
+      e.preventDefault();
+      const pos = obterPosicao(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function encerrarTraco() {
+      if (desenhando) ultimoEnvio = null;
+      desenhando = false;
+      ctx.closePath();
+    }
+
+    canvas.addEventListener('mousedown', iniciarTraco);
+    canvas.addEventListener('mousemove', moverTraco);
+    window.addEventListener('mouseup', encerrarTraco);
+    canvas.addEventListener('touchstart', iniciarTraco, { passive: false });
+    canvas.addEventListener('touchmove', moverTraco, { passive: false });
+    window.addEventListener('touchend', encerrarTraco);
+    window.addEventListener('resize', ajustarCanvas);
+    ajustarCanvas();
+
+    // Qualquer alteração no formulário invalida o link já gerado.
+    $('osContainer').addEventListener('input', () => { ultimoEnvio = null; });
+    $('osContainer').addEventListener('change', () => { ultimoEnvio = null; });
+
+    function limparAssinatura() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      assinou = false;
+      ultimoEnvio = null;
+      $('statusAssinatura').textContent = 'Assine no quadro acima com o dedo ou mouse';
+    }
+
+    function calcularKm() {
+      const ini = parseFloat($('kmInicial').value);
+      const fim = parseFloat($('kmFinal').value);
+      const out = $('kmTotal');
+      if (!isNaN(ini) && !isNaN(fim) && fim >= ini) {
+        out.value = ((fim - ini) * 2).toFixed(1).replace('.', ',') + ' km (ida e volta)';
+      } else {
+        out.value = '0 km';
+      }
+      calcularValores();
+    }
+
+    function kmRodado() {
+      const ini = parseFloat($('kmInicial').value);
+      const fim = parseFloat($('kmFinal').value);
+      return (!isNaN(ini) && !isNaN(fim) && fim >= ini) ? (fim - ini) * 2 : 0;
+    }
+
+    function minutosTrabalhados() {
+      const ini = $('horaInicio').value;
+      const fim = $('horaFim').value;
+      const pausa = parseInt($('intervaloMin').value || '0', 10);
+      if (!ini || !fim) return 0;
+      const [h1, m1] = ini.split(':').map(Number);
+      const [h2, m2] = fim.split(':').map(Number);
+      const minIni = h1 * 60 + m1;
+      let minFim = h2 * 60 + m2;
+      if (minFim < minIni) minFim += 24 * 60;
+      return Math.max(0, (minFim - minIni) - (isNaN(pausa) ? 0 : pausa));
+    }
+
+    function calcularHoras() {
+      const totalMin = minutosTrabalhados();
+      const horas = Math.floor(totalMin / 60);
+      const minutos = totalMin % 60;
+      $('totalHoras').value = `${horas}h ${String(minutos).padStart(2, '0')}min`;
+      calcularValores();
+    }
+
+    function calcularValores() {
+      if (!COM_VALORES) return;
+      const maoObra = (minutosTrabalhados() / 60) * numero('valorHora');
+      const deslocamento = kmRodado() * numero('valorKm');
+      const total = Math.max(0, maoObra + deslocamento + numero('valorPecas') - numero('valorDesconto'));
+      $('subtotalMaoObra').value = moeda(maoObra);
+      $('subtotalKm').value = moeda(deslocamento);
+      $('valorTotal').value = moeda(total);
+    }
+
+    // Reduz cada foto (máx. 1280 px, JPEG) para o PDF caber no envio.
+    function reduzirFoto(file) {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const max = 1280;
+          const escala = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * escala);
+          c.height = Math.round(img.height * escala);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      });
+    }
+
+    // Fotos anexadas (somam a cada nova seleção na galeria ou na câmera).
+    const fotos = [];
+
+    async function adicionarFotos(input) {
+      const arquivos = Array.from(input.files || []);
+      input.value = '';
+      for (const file of arquivos) {
+        const dataUrl = await reduzirFoto(file);
+        if (dataUrl) fotos.push({ nome: file.name, dataUrl });
+      }
+      renderFotos();
+    }
+
+    function removerFoto(indice) {
+      fotos.splice(indice, 1);
+      renderFotos();
+    }
+
+    function renderFotos() {
+      const container = $('fotosPreview');
+      container.innerHTML = '';
+      fotos.forEach((foto, i) => {
+        const card = document.createElement('div');
+        card.className = 'foto-card';
+        const img = document.createElement('img');
+        img.src = foto.dataUrl;
+        img.alt = foto.nome;
+        const legenda = document.createElement('div');
+        legenda.className = 'foto-legenda';
+        legenda.textContent = `Foto ${i + 1}`;
+        const remover = document.createElement('button');
+        remover.type = 'button';
+        remover.className = 'foto-remover no-print';
+        remover.textContent = '✕';
+        remover.title = 'Remover foto';
+        remover.setAttribute('aria-label', `Remover foto ${i + 1}`);
+        remover.onclick = () => removerFoto(i);
+        card.append(img, legenda, remover);
+        container.appendChild(card);
+      });
+      ultimoEnvio = null;
+    }
+
+    function prepararConteudoPDF() {
+      const original = $('osContainer');
+      const clone = original.cloneNode(true);
+      clone.classList.add('pdf-mode');
+
+      // Liga cada campo copiado ao original (cloneNode não leva o valor atual dos selects).
+      const originais = original.querySelectorAll('input, textarea, select');
+      const mapa = new Map();
+      clone.querySelectorAll('input, textarea, select').forEach((el, i) => mapa.set(el, originais[i]));
+      clone.querySelectorAll('.actions, .no-print').forEach(el => el.remove());
+
+      clone.querySelectorAll('input, textarea, select').forEach((el) => {
+        const src = mapa.get(el) || el;
+        if (el.type === 'file' || el.type === 'radio') { el.remove(); return; }
+        const field = document.createElement('div');
+        field.className = 'pdf-field';
+        let texto;
+        if (el.tagName === 'SELECT') {
+          texto = src.options[src.selectedIndex]?.text || '';
+        } else if (el.type === 'date' && src.value) {
+          const [a, m, d] = src.value.split('-');
+          texto = `${d}/${m}/${a}`;
+        } else if (el.dataset.moeda !== undefined) {
+          texto = src.value === '' ? '—' : moeda(numero(src.id));
+        } else {
+          texto = src.value || '—';
+        }
+        field.textContent = texto;
+        if (el.classList.contains('total-box')) field.style.cssText = 'font-weight:bold;font-size:15px;color:#14532d;';
+        el.replaceWith(field);
+      });
+
+      const cloneCanvas = clone.querySelector('#padAssinatura');
+      if (cloneCanvas) {
+        const signature = document.createElement('img');
+        signature.src = canvas.toDataURL('image/png');
+        signature.alt = 'Assinatura do cliente';
+        signature.style.cssText = 'width:100%;height:140px;object-fit:contain;border-bottom:1px solid #333;';
+        cloneCanvas.replaceWith(signature);
+      }
+      const status = clone.querySelector('#statusAssinatura');
+      if (status) status.textContent = assinou ? 'Assinado digitalmente na tela' : 'Sem assinatura';
+      clone.querySelectorAll('img').forEach(img => { img.style.maxWidth = '100%'; });
+      return clone;
+    }
+
+    function nomeArquivo() {
+      const num = $('numeroOs').value.trim() || 'sem-numero';
+      const cliente = $('cliente').value.trim() || 'cliente';
+      return `OS_Tecnologia_${num}_${cliente}${COM_VALORES ? '' : '_sem_valores'}`
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^\w.-]+/g, '_').replace(/_+/g, '_').slice(0, 80);
+    }
+
+    async function gerarArquivoPDF() {
+      if (typeof html2pdf === 'undefined') {
+        throw new Error('Não foi possível carregar o gerador de PDF. Verifique sua conexão com a internet.');
+      }
+      const nome = nomeArquivo();
+      // O html2pdf copia este elemento para a própria área de renderização;
+      // ele não deve ter posição fora da tela, senão a página sai em branco.
+      const area = document.createElement('div');
+      area.style.cssText = 'background:#fff;padding:12px;';
+      area.appendChild(prepararConteudoPDF());
+      {
+        const worker = html2pdf().set({
+          margin: [8, 8, 8, 8],
+          filename: `${nome}.pdf`,
+          image: { type: 'jpeg', quality: 0.9 },
+          html2canvas: { scale: 1.6, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['.grid > div', '.foto-card', '.secao-assinatura'] }
+        }).from(area).toPdf();
+        const pdf = await worker.get('pdf');
+        return new File([pdf.output('blob')], `${nome}.pdf`, { type: 'application/pdf' });
+      }
+    }
+
+    // Aceita (55) 99999-9999, 55999999999 ou 5555999999999 e devolve com o código do país.
+    function normalizarFone(valor) {
+      let fone = (valor || '').replace(/\D/g, '');
+      if (fone.startsWith('0')) fone = fone.replace(/^0+/, '');
+      if (fone.length === 10 || fone.length === 11) fone = '55' + fone;
+      return fone;
+    }
+
+    function foneDestino() {
+      const destino = document.querySelector('input[name="destinoEnvio"]:checked')?.value || 'cliente';
+      if (destino === 'escolher') return '';
+      const campo = destino === 'empresa' ? 'whatsappDestino' : 'whatsappCliente';
+      return normalizarFone($(campo).value);
+    }
+
+    function montarMensagem(link) {
+      const linhas = [
+        'Olá! Segue a Ordem de Serviço de Tecnologia.',
+        '',
+        `*OS:* ${$('numeroOs').value.trim() || '—'}`,
+        `*Cliente:* ${$('cliente').value.trim() || '—'}`,
+        `*Serviço:* ${$('tipoServico').value}`,
+        `*Status:* ${$('statusOs').value}`,
+      ];
+      if (COM_VALORES && (numero('valorHora') || numero('valorKm') || numero('valorPecas'))) {
+        linhas.push(`*Total:* ${$('valorTotal').value} (${$('formaPagamento').value})`);
+      }
+      if (link) linhas.push('', `📄 PDF completo com fotos e assinatura:`, link);
+      return linhas.join('\n');
+    }
+
+    async function salvarPDFNoSite(file) {
+      const resp = await fetch(`/api/os-pdf?nome=${encodeURIComponent(file.name)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/pdf' },
+        body: file
+      });
+      let dados = {};
+      try { dados = await resp.json(); } catch (_) {}
+      if (!resp.ok) throw new Error(dados.erro || `Falha ao salvar o PDF (erro ${resp.status}).`);
+      return dados.url;
+    }
+
+    async function comBotaoOcupado(botao, texto, tarefa) {
+      const original = botao.textContent;
+      document.querySelectorAll('.envio button').forEach(b => b.disabled = true);
+      botao.textContent = texto;
+      try { return await tarefa(); }
+      finally {
+        document.querySelectorAll('.envio button').forEach(b => b.disabled = false);
+        botao.textContent = original;
+      }
+    }
+
+    async function enviarLinkWhatsapp() {
+      const fone = foneDestino();
+      const destino = document.querySelector('input[name="destinoEnvio"]:checked')?.value;
+      if (destino !== 'escolher' && !fone) {
+        alert(destino === 'empresa'
+          ? 'Informe o WhatsApp da Empresa / Depto ou escolha outro destino.'
+          : 'Informe o WhatsApp do Cliente ou escolha outro destino.');
+        $(destino === 'empresa' ? 'whatsappDestino' : 'whatsappCliente').focus();
+        return;
+      }
+      const botao = $('btnEnviarLink');
+      try {
+        const link = await comBotaoOcupado(botao, 'Gerando PDF...', async () => {
+          if (ultimoEnvio) return ultimoEnvio;
+          const file = await gerarArquivoPDF();
+          botao.textContent = 'Salvando PDF...';
+          ultimoEnvio = await salvarPDFNoSite(file);
+          return ultimoEnvio;
+        });
+        const texto = montarMensagem(link);
+        const wa = `https://wa.me/${fone}?text=${encodeURIComponent(texto)}`;
+        abrirModal(link, wa, fone);
+      } catch (erro) {
+        console.error(erro);
+        alert((erro && erro.message ? erro.message + '\n\n' : '') +
+          'Se continuar, use "Compartilhar arquivo PDF" ou "Imprimir / Salvar PDF".');
+      }
+    }
+
+    async function compartilharArquivo() {
+      const botao = $('btnCompartilhar');
+      let file;
+      try {
+        file = await comBotaoOcupado(botao, 'Gerando PDF...', gerarArquivoPDF);
+      } catch (erro) {
+        console.error(erro);
+        alert('Não foi possível gerar o PDF. Use "Imprimir / Salvar PDF" como alternativa.');
+        return;
+      }
+      const texto = montarMensagem('');
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ title: 'Ordem de Serviço Tecnologia', text: texto, files: [file] });
+        } catch (erro) {
+          if (erro.name === 'NotAllowedError') {
+            // Alguns navegadores exigem um toque recente: pede para tocar de novo.
+            if (confirm('PDF pronto. Toque em OK para abrir o compartilhamento e escolher o WhatsApp.')) {
+              navigator.share({ title: 'Ordem de Serviço Tecnologia', text: texto, files: [file] }).catch(() => {});
+            }
+          } else if (erro.name !== 'AbortError') {
+            console.error(erro);
+            baixarArquivo(file);
+          }
+        }
+      } else {
+        baixarArquivo(file);
+        alert('Este navegador não permite anexar arquivos direto no WhatsApp. O PDF foi baixado; use "Enviar PDF pelo WhatsApp" para mandar o link ou anexe o arquivo manualmente.');
+      }
+    }
+
+    function baixarArquivo(file) {
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    function abrirModal(link, wa, fone) {
+      $('linkGerado').value = link;
+      $('abrirWhatsapp').href = wa;
+      $('modalTexto').textContent = fone
+        ? `O PDF foi salvo. Toque em "Abrir WhatsApp" para enviar a mensagem com o link para +${fone}.`
+        : 'O PDF foi salvo. Toque em "Abrir WhatsApp" e escolha o contato para enviar a mensagem com o link.';
+      $('btnCopiar').textContent = 'Copiar link';
+      $('modalLink').classList.add('aberto');
+    }
+
+    function fecharModal() {
+      $('modalLink').classList.remove('aberto');
+    }
+
+    async function copiarLink() {
+      const campo = $('linkGerado');
+      try {
+        await navigator.clipboard.writeText(campo.value);
+      } catch (_) {
+        campo.select();
+        document.execCommand('copy');
+      }
+      $('btnCopiar').textContent = 'Link copiado!';
+    }
+
+    $('modalLink').addEventListener('click', (e) => { if (e.target.id === 'modalLink') fecharModal(); });
+
+    function limparFormulario() {
+      if (!confirm('Limpar todos os campos da OS?')) return;
+      document.querySelectorAll('#osContainer input[type="text"], #osContainer input[type="date"], #osContainer input[type="tel"], #osContainer input[type="email"], #osContainer input[type="number"], #osContainer input[type="time"], #osContainer input[type="file"], #osContainer textarea').forEach((el) => {
+        if (el.id === 'intervaloMin') el.value = '0';
+        else if (el.id === 'kmTotal') el.value = '0 km';
+        else if (el.id === 'totalHoras') el.value = '0h 00min';
+        else el.value = '';
+      });
+      document.querySelectorAll('#osContainer select').forEach((el) => { el.selectedIndex = 0; });
+      fotos.length = 0;
+      renderFotos();
+      calcularValores();
+      limparAssinatura();
+    }
+  </script>
+</body>
+</html>
